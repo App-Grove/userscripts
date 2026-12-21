@@ -56,6 +56,15 @@ https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/
 https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/note-old-url-recovery.user.js
 ```
 
+### Telegram
+#### Telegram Discord-like UI
+Telegram(Web A)をDiscord風のUIに変換します。
+
+[インストール](https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/telegram-discord-like.user.js)
+```
+https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/telegram-discord-like.user.js
+```
+
 ### TenbinAI
 #### TenbinAI Auto Theme
 GMO Tenbin AIのテーマ設定をOSの設定と同期します。
