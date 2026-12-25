@@ -16,7 +16,7 @@
 // ==/UserScript==
 
 (function () {
-  "use strict";
+  'use strict';
 
   // ========================= 設定 =========================
   /** true にすると、本体側の手動トグルで上書きされたら尊重する（端末設定に戻さない） */
@@ -25,19 +25,19 @@
   const DEBUG = false;
   // =======================================================
 
-  const STORAGE_KEY = "theme"; // 天秤AI(next-themes) が使う localStorage キー
-  const ATTRIBUTE = "data-theme"; // 天秤AI の CSS が参照する属性
-  const MEDIA_QUERY = "(prefers-color-scheme: dark)";
+  const STORAGE_KEY = 'theme'; // 天秤AI(next-themes) が使う localStorage キー
+  const ATTRIBUTE = 'data-theme'; // 天秤AI の CSS が参照する属性
+  const MEDIA_QUERY = '(prefers-color-scheme: dark)';
 
   const mql = window.matchMedia(MEDIA_QUERY);
 
   function debug(...args) {
-    if (DEBUG) console.debug("[tenbin-auto-dark-mode]", ...args);
+    if (DEBUG) console.debug('[tenbin-auto-dark-mode]', ...args);
   }
 
   /** 端末設定から "dark" / "light" を解決する */
   function resolveTheme() {
-    return mql.matches ? "dark" : "light";
+    return mql.matches ? 'dark' : 'light';
   }
 
   /**
@@ -48,15 +48,15 @@
   function emitStorageEvent(theme) {
     var ev;
     try {
-      ev = new StorageEvent("storage", {
+      ev = new StorageEvent('storage', {
         key: STORAGE_KEY,
         oldValue: null,
         newValue: theme,
         storageArea: localStorage,
-        url: location.href
+        url: location.href,
       });
     } catch (e) {
-      ev = new Event("storage");
+      ev = new Event('storage');
       var props = { key: STORAGE_KEY, oldValue: null, newValue: theme };
       Object.keys(props).forEach(function (k) {
         try {
@@ -97,17 +97,17 @@
     // localStorage を書き換えたときだけ React 側へ通知する
     if (changed) emitStorageEvent(theme);
 
-    debug("apply:", theme, "(" + reason + ")");
+    debug('apply:', theme, '(' + reason + ')');
   }
 
   // 1) 端末設定の変化に追従（Chrome/Firefox は addEventListener、旧実装は addListener）
-  if (typeof mql.addEventListener === "function") {
-    mql.addEventListener("change", function () {
-      apply("media-change");
+  if (typeof mql.addEventListener === 'function') {
+    mql.addEventListener('change', function () {
+      apply('media-change');
     });
-  } else if (typeof mql.addListener === "function") {
+  } else if (typeof mql.addListener === 'function') {
     mql.addListener(function () {
-      apply("media-change");
+      apply('media-change');
     });
   }
 
@@ -124,9 +124,9 @@
       }
     });
     obs.observe(document, { childList: true });
-    document.addEventListener("readystatechange", function onReady() {
+    document.addEventListener('readystatechange', function onReady() {
       if (document.documentElement) {
-        document.removeEventListener("readystatechange", onReady);
+        document.removeEventListener('readystatechange', onReady);
         obs.disconnect();
         callback();
       }
@@ -134,19 +134,19 @@
   }
 
   onRootReady(function () {
-    apply("startup");
+    apply('startup');
 
     if (RESPECT_MANUAL_TOGGLE) return;
 
     // 3) 本体のトグルやハイドレーションで上書きされたら端末設定へ戻す
     var guard = new MutationObserver(function () {
       if (document.documentElement.getAttribute(ATTRIBUTE) !== resolveTheme()) {
-        apply("site-override");
+        apply('site-override');
       }
     });
     guard.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: [ATTRIBUTE]
+      attributeFilter: [ATTRIBUTE],
     });
   });
 })();

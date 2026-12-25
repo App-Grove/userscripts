@@ -14,191 +14,195 @@
 // ==/UserScript==
 
 (() => {
-    'use strict';
+  'use strict';
 
-    const FLAG = '-filter:retweets';
-    const SEARCH_INPUT = 'input[data-testid="SearchBox_Search_Input"]';
+  const FLAG = '-filter:retweets';
+  const SEARCH_INPUT = 'input[data-testid="SearchBox_Search_Input"]';
 
-    /**
-     * 検索文字列にフィルターを追加する。
-     * すでに存在する場合は何もしない。
-     */
-    function appendFilter(query) {
-        const value = query.trim();
+  /**
+   * 検索文字列にフィルターを追加する。
+   * すでに存在する場合は何もしない。
+   */
+  function appendFilter(query) {
+    const value = query.trim();
 
-        if (!value || /(?:^|\s)-filter:retweets(?=$|\s)/i.test(value)) {
-            return value;
-        }
-
-        return `${value} ${FLAG}`;
+    if (!value || /(?:^|\s)-filter:retweets(?=$|\s)/i.test(value)) {
+      return value;
     }
 
-    /**
-     * ユーザー検索では既存のフィルターも取り除く。
-     */
-    function adjustFilter(query, url) {
-        if (url.searchParams.get('f') === 'user') {
-            return query.replace(/(^|\s)-filter:retweets(?=$|\s)/gi, '').trim();
-        }
+    return `${value} ${FLAG}`;
+  }
 
-        return appendFilter(query);
+  /**
+   * ユーザー検索では既存のフィルターも取り除く。
+   */
+  function adjustFilter(query, url) {
+    if (url.searchParams.get('f') === 'user') {
+      return query.replace(/(^|\s)-filter:retweets(?=$|\s)/gi, '').trim();
     }
 
-    /**
-     * Reactが管理するinputの値を安全に変更する。
-     */
-    function updateInput(input) {
-        if (!(input instanceof HTMLInputElement)) return;
+    return appendFilter(query);
+  }
 
-        const current = input.value;
-        const url = new URL(location.href);
-        const isUserSearch = url.searchParams.get('f') === 'user';
-        const updated = adjustFilter(current, url);
+  /**
+   * Reactが管理するinputの値を安全に変更する。
+   */
+  function updateInput(input) {
+    if (!(input instanceof HTMLInputElement)) return;
 
-        if (current === updated) return;
+    const current = input.value;
+    const url = new URL(location.href);
+    const isUserSearch = url.searchParams.get('f') === 'user';
+    const updated = adjustFilter(current, url);
 
-        const setter = Object.getOwnPropertyDescriptor(
-            HTMLInputElement.prototype,
-            'value'
-        ).set;
+    if (current === updated) return;
 
-        setter.call(input, updated);
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
 
-        input.dispatchEvent(new InputEvent('input', {
-            bubbles: true,
-            inputType: isUserSearch ? 'deleteContentBackward' : 'insertText',
-            data: isUserSearch ? null : FLAG
-        }));
+    setter.call(input, updated);
+
+    input.dispatchEvent(
+      new InputEvent('input', {
+        bubbles: true,
+        inputType: isUserSearch ? 'deleteContentBackward' : 'insertText',
+        data: isUserSearch ? null : FLAG,
+      }),
+    );
+  }
+
+  /**
+   * Enterによる検索実行時に処理する。
+   * IME変換中のEnterには反応しない。
+   */
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) {
+        return;
+      }
+
+      const input = event.target;
+
+      if (input instanceof HTMLInputElement && input.matches(SEARCH_INPUT)) {
+        updateInput(input);
+      }
+    },
+    true,
+  );
+
+  /**
+   * フォーム送信時のフォールバック。
+   */
+  document.addEventListener(
+    'submit',
+    (event) => {
+      const form = event.target;
+
+      if (!(form instanceof HTMLFormElement)) return;
+
+      const input = form.querySelector(SEARCH_INPUT);
+
+      if (input) {
+        updateInput(input);
+      }
+    },
+    true,
+  );
+
+  /**
+   * SPAのURL遷移にも対応する。
+   * 検索URLのqパラメータと検索種別に応じてフィルターを調整する。
+   */
+  function rewriteSearchURL(rawURL) {
+    if (rawURL == null) return rawURL;
+
+    try {
+      const url = new URL(rawURL, location.href);
+
+      if (!/(^|\.)((x|twitter)\.com)$/i.test(url.hostname) || !url.pathname.startsWith('/search')) {
+        return rawURL;
+      }
+
+      const query = url.searchParams.get('q');
+
+      if (!query) return rawURL;
+
+      const updated = adjustFilter(query, url);
+
+      if (query === updated) return rawURL;
+
+      url.searchParams.set('q', updated);
+      return url.href;
+    } catch {
+      return rawURL;
     }
+  }
 
-    /**
-     * Enterによる検索実行時に処理する。
-     * IME変換中のEnterには反応しない。
-     */
-    document.addEventListener('keydown', (event) => {
-        if (
-            event.key !== 'Enter' ||
-            event.isComposing ||
-            event.keyCode === 229
-        ) {
-            return;
-        }
+  // Xのルーターが古い検索条件を保持しないよう、条件の変更時は通常遷移する。
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
 
-        const input = event.target;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
 
-        if (input instanceof HTMLInputElement &&
-            input.matches(SEARCH_INPUT)) {
-            updateInput(input);
-        }
-    }, true);
+      if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download'))
+        return;
 
-    /**
-     * フォーム送信時のフォールバック。
-     */
-    document.addEventListener('submit', (event) => {
-        const form = event.target;
+      const rewrittenURL = rewriteSearchURL(link.href);
 
-        if (!(form instanceof HTMLFormElement)) return;
+      if (rewrittenURL === link.href) return;
 
-        const input = form.querySelector(SEARCH_INPUT);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      location.assign(rewrittenURL);
+    },
+    true,
+  );
 
-        if (input) {
-            updateInput(input);
-        }
-    }, true);
+  // pushState / replaceStateを監視
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method];
 
-    /**
-     * SPAのURL遷移にも対応する。
-     * 検索URLのqパラメータと検索種別に応じてフィルターを調整する。
-     */
-    function rewriteSearchURL(rawURL) {
-        if (rawURL == null) return rawURL;
+    history[method] = function (state, title, url) {
+      const rewrittenURL = rewriteSearchURL(url);
 
-        try {
-            const url = new URL(rawURL, location.href);
+      if (rewrittenURL !== url) {
+        // URLだけの変更ではReactの検索状態が更新されないため読み直す。
+        location[method === 'pushState' ? 'assign' : 'replace'](rewrittenURL);
+        return;
+      }
 
-            if (
-                !/(^|\.)((x|twitter)\.com)$/i.test(url.hostname) ||
-                !url.pathname.startsWith('/search')
-            ) {
-                return rawURL;
-            }
+      return Reflect.apply(original, this, [state, title, rewrittenURL]);
+    };
+  }
 
-            const query = url.searchParams.get('q');
+  // 履歴APIの差し替えを経由しないSPA遷移や、戻る・進むにも対応する。
+  let lastURL;
 
-            if (!query) return rawURL;
+  function checkCurrentURL() {
+    const currentURL = location.href;
 
-            const updated = adjustFilter(query, url);
+    if (currentURL === lastURL) return;
+    lastURL = currentURL;
 
-            if (query === updated) return rawURL;
+    const rewrittenURL = rewriteSearchURL(currentURL);
 
-            url.searchParams.set('q', updated);
-            return url.href;
-        } catch {
-            return rawURL;
-        }
+    if (rewrittenURL !== currentURL) {
+      location.replace(rewrittenURL);
     }
+  }
 
-    // Xのルーターが古い検索条件を保持しないよう、条件の変更時は通常遷移する。
-    document.addEventListener('click', (event) => {
-        if (event.defaultPrevented || event.button !== 0 ||
-            event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-
-        const link = event.target instanceof Element
-            ? event.target.closest('a[href]')
-            : null;
-
-        if (!link || (link.target && link.target !== '_self') ||
-            link.hasAttribute('download')) return;
-
-        const rewrittenURL = rewriteSearchURL(link.href);
-
-        if (rewrittenURL === link.href) return;
-
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        location.assign(rewrittenURL);
-    }, true);
-
-    // pushState / replaceStateを監視
-    for (const method of ['pushState', 'replaceState']) {
-        const original = history[method];
-
-        history[method] = function (state, title, url) {
-            const rewrittenURL = rewriteSearchURL(url);
-
-            if (rewrittenURL !== url) {
-                // URLだけの変更ではReactの検索状態が更新されないため読み直す。
-                location[method === 'pushState' ? 'assign' : 'replace'](rewrittenURL);
-                return;
-            }
-
-            return Reflect.apply(original, this, [
-                state,
-                title,
-                rewrittenURL
-            ]);
-        };
-    }
-
-    // 履歴APIの差し替えを経由しないSPA遷移や、戻る・進むにも対応する。
-    let lastURL;
-
-    function checkCurrentURL() {
-        const currentURL = location.href;
-
-        if (currentURL === lastURL) return;
-        lastURL = currentURL;
-
-        const rewrittenURL = rewriteSearchURL(currentURL);
-
-        if (rewrittenURL !== currentURL) {
-            location.replace(rewrittenURL);
-        }
-    }
-
-    window.addEventListener('popstate', checkCurrentURL);
-    window.addEventListener('pageshow', checkCurrentURL);
-    setInterval(checkCurrentURL, 250);
-    checkCurrentURL();
+  window.addEventListener('popstate', checkCurrentURL);
+  window.addEventListener('pageshow', checkCurrentURL);
+  setInterval(checkCurrentURL, 250);
+  checkCurrentURL();
 })();

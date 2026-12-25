@@ -16,40 +16,40 @@
 // ==/UserScript==
 
 (function () {
-  "use strict";
+  'use strict';
 
   // プロフィール名と区別するXの予約済みパス
   const RESERVED = new Set([
-    "about",
-    "account",
-    "ads",
-    "analytics",
-    "articles",
-    "bookmarks",
-    "communities",
-    "compose",
-    "explore",
-    "hashtag",
-    "home",
-    "i",
-    "intent",
-    "jobs",
-    "lists",
-    "login",
-    "logout",
-    "messages",
-    "notifications",
-    "premium",
-    "privacy",
-    "search",
-    "settings",
-    "signup",
-    "tos",
-    "verified"
+    'about',
+    'account',
+    'ads',
+    'analytics',
+    'articles',
+    'bookmarks',
+    'communities',
+    'compose',
+    'explore',
+    'hashtag',
+    'home',
+    'i',
+    'intent',
+    'jobs',
+    'lists',
+    'login',
+    'logout',
+    'messages',
+    'notifications',
+    'premium',
+    'privacy',
+    'search',
+    'settings',
+    'signup',
+    'tos',
+    'verified',
   ]);
 
   let currentProfile = null;
-  let lastPath = "";
+  let lastPath = '';
 
   function getProfile(pathname) {
     const match = pathname.match(/^\/([A-Za-z0-9_]{1,20})\/?$/);
@@ -71,9 +71,9 @@
   function redirectToAll(username) {
     const target = `/${username}/all${location.search}${location.hash}`;
     try {
-      history.replaceState(history.state, "", target);
+      history.replaceState(history.state, '', target);
       // XにURLの変更を認識させる
-      window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+      window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
     } catch {
       // 書き換えに失敗した場合は何もしない
     }
@@ -97,10 +97,7 @@
       const normalizedUsername = username.toLowerCase();
 
       // 同じプロフィールで「すべて」から「ポスト」に切り替えた操作は尊重する
-      if (
-        currentProfile === normalizedUsername &&
-        isAllPath(previousPath, normalizedUsername)
-      ) {
+      if (currentProfile === normalizedUsername && isAllPath(previousPath, normalizedUsername)) {
         return;
       }
 
@@ -113,7 +110,7 @@
   }
 
   // XのSPA内のページ遷移を監視
-  for (const method of ["pushState", "replaceState"]) {
+  for (const method of ['pushState', 'replaceState']) {
     const original = history[method];
     history[method] = function (...args) {
       const result = original.apply(this, args);
@@ -122,7 +119,7 @@
     };
   }
 
-  window.addEventListener("popstate", () => setTimeout(handleNavigation, 0));
+  window.addEventListener('popstate', () => setTimeout(handleNavigation, 0));
 
   // XがHistory APIを後から差し替えた場合などへの保険
   setInterval(handleNavigation, 300);

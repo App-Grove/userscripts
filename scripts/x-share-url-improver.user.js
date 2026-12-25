@@ -28,7 +28,7 @@
     'Send via Direct Message',
     'Share via Direct Message',
     'Send via DM',
-    'Share via DM'
+    'Share via DM',
   ]);
 
   const COPY_LABELS = new Set([
@@ -36,7 +36,7 @@
     'ポストのリンクをコピー',
     'Copy link',
     'Copy link to post',
-    'Copy link to Tweet'
+    'Copy link to Tweet',
   ]);
 
   // コピーアイコンのパス
@@ -85,9 +85,7 @@
         return null;
       }
 
-      const match = url.pathname.match(
-        /^\/([^/]+)\/status\/(\d+)(?:\/|$)/
-      );
+      const match = url.pathname.match(/^\/([^/]+)\/status\/(\d+)(?:\/|$)/);
 
       if (!match) {
         return null;
@@ -145,10 +143,7 @@
 
     const existingPath = svg.querySelector('path');
 
-    if (
-      svg.children.length === 1 &&
-      existingPath?.getAttribute('d') === COPY_ICON_PATH
-    ) {
+    if (svg.children.length === 1 && existingPath?.getAttribute('d') === COPY_ICON_PATH) {
       return;
     }
 
@@ -173,7 +168,7 @@
 
     // 一度変更した項目は、X側がDOMを再描画した場合も修復する。
     if (item.dataset.fixupxKind === 'fixupx') {
-      const label = spans.find(span => {
+      const label = spans.find((span) => {
         const text = normalizeText(span.textContent);
         return isChatLabel(text) || text === FIXUP_LABEL;
       });
@@ -191,9 +186,7 @@
     }
 
     // 「チャット経由で送信」をfixupx.com用のコピー項目に置き換える。
-    const chatLabel = spans.find(span =>
-      isChatLabel(span.textContent)
-    );
+    const chatLabel = spans.find((span) => isChatLabel(span.textContent));
 
     if (chatLabel) {
       item.dataset.fixupxKind = 'fixupx';
@@ -203,9 +196,7 @@
     }
 
     // 通常の「リンクをコピー」も、独自処理でパラメータを除去する。
-    const copyLabel = spans.find(span =>
-      isCopyLabel(span.textContent)
-    );
+    const copyLabel = spans.find((span) => isCopyLabel(span.textContent));
 
     if (copyLabel) {
       item.dataset.fixupxKind = 'normal';
@@ -213,10 +204,11 @@
   }
 
   function scanMenus() {
-    document.querySelectorAll(
-      '[data-testid="Dropdown"] [role="menuitem"], ' +
-      '[role="menu"] [role="menuitem"]'
-    ).forEach(processMenuItem);
+    document
+      .querySelectorAll(
+        '[data-testid="Dropdown"] [role="menuitem"], ' + '[role="menu"] [role="menuitem"]',
+      )
+      .forEach(processMenuItem);
   }
 
   function showToast(message) {
@@ -238,7 +230,7 @@
         'color:#fff',
         'font:14px/1.4 sans-serif',
         'box-shadow:0 2px 10px #0005',
-        'pointer-events:none'
+        'pointer-events:none',
       ].join(';');
 
       document.documentElement.appendChild(toast);
@@ -265,18 +257,20 @@
 
   function closeMenu(item) {
     // メニュー項目からEscapeを送信し、通常のメニュー終了処理を促す。
-    item.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'Escape',
-      code: 'Escape',
-      bubbles: true,
-      cancelable: true
-    }));
+    item.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
 
     // 閉じなかった場合は共有ボタンを再クリックする。
     setTimeout(() => {
       const menuIsVisible = [
-        ...document.querySelectorAll('[data-testid="Dropdown"], [role="menu"]')
-      ].some(menu => menu.getClientRects().length > 0);
+        ...document.querySelectorAll('[data-testid="Dropdown"], [role="menu"]'),
+      ].some((menu) => menu.getClientRects().length > 0);
 
       if (menuIsVisible && activeShareButton?.isConnected) {
         activeShareButton.click();
@@ -285,88 +279,85 @@
   }
 
   // 共有ボタンが押された時点で、対象の投稿URLを保存する。
-  document.addEventListener('click', event => {
-    const target = event.target;
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target;
 
-    if (!(target instanceof Element)) {
-      return;
-    }
+      if (!(target instanceof Element)) {
+        return;
+      }
 
-    const button = target.closest(
-      'button[aria-haspopup="menu"][aria-label]'
-    );
+      const button = target.closest('button[aria-haspopup="menu"][aria-label]');
 
-    if (!button || !/共有|share/i.test(button.getAttribute('aria-label') || '')) {
-      return;
-    }
+      if (!button || !/共有|share/i.test(button.getAttribute('aria-label') || '')) {
+        return;
+      }
 
-    const tweet = button.closest('[data-testid="tweet"], article');
+      const tweet = button.closest('[data-testid="tweet"], article');
 
-    activePostUrl =
-      getPostUrlFromTweet(tweet) ||
-      buildPostUrl(location.href, 'normal');
+      activePostUrl = getPostUrlFromTweet(tweet) || buildPostUrl(location.href, 'normal');
 
-    activeShareButton = button;
-  }, true);
+      activeShareButton = button;
+    },
+    true,
+  );
 
   // 通常コピーとfixupx.comコピーの両方を独自処理する。
-  document.addEventListener('click', async event => {
-    const target = event.target;
+  document.addEventListener(
+    'click',
+    async (event) => {
+      const target = event.target;
 
-    if (!(target instanceof Element)) {
-      return;
-    }
+      if (!(target instanceof Element)) {
+        return;
+      }
 
-    const item = target.closest(
-      '[role="menuitem"][data-fixupx-kind]'
-    );
+      const item = target.closest('[role="menuitem"][data-fixupx-kind]');
 
-    if (!item) {
-      return;
-    }
+      if (!item) {
+        return;
+      }
 
-    // X標準のコピー処理を止め、クリーンなURLをコピーする。
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
+      // X標準のコピー処理を止め、クリーンなURLをコピーする。
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
 
-    const sourceUrl =
-      activePostUrl ||
-      buildPostUrl(location.href, 'normal');
+      const sourceUrl = activePostUrl || buildPostUrl(location.href, 'normal');
 
-    if (!sourceUrl) {
-      showToast('投稿URLを取得できませんでした');
-      return;
-    }
+      if (!sourceUrl) {
+        showToast('投稿URLを取得できませんでした');
+        return;
+      }
 
-    const mode = item.dataset.fixupxKind;
-    const copyUrl = buildPostUrl(
-      sourceUrl,
-      mode === 'fixupx' ? 'fixupx' : 'normal'
-    );
+      const mode = item.dataset.fixupxKind;
+      const copyUrl = buildPostUrl(sourceUrl, mode === 'fixupx' ? 'fixupx' : 'normal');
 
-    if (!copyUrl) {
-      showToast('投稿URLを取得できませんでした');
-      return;
-    }
+      if (!copyUrl) {
+        showToast('投稿URLを取得できませんでした');
+        return;
+      }
 
-    try {
-      await writeClipboard(copyUrl);
+      try {
+        await writeClipboard(copyUrl);
 
-      showToast('リンクをコピーしました');
-      closeMenu(item);
-    } catch (error) {
-      console.error('[fixupx-share]', error);
-      showToast('クリップボードへのコピーに失敗しました');
-    }
-  }, true);
+        showToast('リンクをコピーしました');
+        closeMenu(item);
+      } catch (error) {
+        console.error('[fixupx-share]', error);
+        showToast('クリップボードへのコピーに失敗しました');
+      }
+    },
+    true,
+  );
 
   // Xは動的にメニューを生成するため、DOMの追加・更新を監視する。
   const observer = new MutationObserver(scanMenus);
 
   observer.observe(document.documentElement, {
     childList: true,
-    subtree: true
+    subtree: true,
   });
 
   scanMenus();

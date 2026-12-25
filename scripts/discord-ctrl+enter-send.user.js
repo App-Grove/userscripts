@@ -20,11 +20,13 @@
 (() => {
   'use strict';
 
-  const composerSelector = '[class*="channelTextArea_"] [data-slate-editor="true"][contenteditable="true"][role="textbox"][aria-multiline="true"]';
+  const composerSelector =
+    '[class*="channelTextArea_"] [data-slate-editor="true"][contenteditable="true"][role="textbox"][aria-multiline="true"]';
 
   // Add the hint without changing Discord's React-managed placeholder text.
   const style = document.createElement('style');
-  style.textContent = '[class*="channelTextArea_"] [data-slate-placeholder="true"]::after { content: " (Ctrl+Enter)"; }';
+  style.textContent =
+    '[class*="channelTextArea_"] [data-slate-placeholder="true"]::after { content: " (Ctrl+Enter)"; }';
   function addStyle() {
     const parent = document.head || document.documentElement;
     if (!parent) return false;
@@ -35,54 +37,66 @@
     const observer = new MutationObserver(() => {
       if (addStyle()) observer.disconnect();
     });
-    observer.observe(document, {childList: true, subtree: true});
+    observer.observe(document, { childList: true, subtree: true });
   }
 
   function dispatchEnter(editor, original, shiftKey) {
-    return editor.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'Enter',
-      code: 'Enter',
-      keyCode: 13,
-      which: 13,
-      location: original.location,
-      repeat: original.repeat,
-      shiftKey,
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-    }));
+    return editor.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        location: original.location,
+        repeat: original.repeat,
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }),
+    );
   }
 
-  window.addEventListener('keydown', (event) => {
-    if (!event.isTrusted || event.defaultPrevented || event.key !== 'Enter' ||
-        event.isComposing || event.keyCode === 229 || !(event.target instanceof Element)) {
-      return;
-    }
-
-    const editor = event.target.closest(composerSelector);
-    if (!editor) {
-      return;
-    }
-
-    const send = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
-    const newline = !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
-    if (!send && !newline) {
-      return;
-    }
-
-    event.stopImmediatePropagation();
-    if (newline) {
-      // Discord handles Shift+Enter as a newline. Fall back to the browser's
-      // normal editing action if Discord does not handle the synthetic event.
-      if (!dispatchEnter(editor, event, true)) {
-        event.preventDefault();
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        !event.isTrusted ||
+        event.defaultPrevented ||
+        event.key !== 'Enter' ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        !(event.target instanceof Element)
+      ) {
+        return;
       }
-      return;
-    }
 
-    event.preventDefault();
-    if (!event.repeat) {
-      dispatchEnter(editor, event, false);
-    }
-  }, true);
+      const editor = event.target.closest(composerSelector);
+      if (!editor) {
+        return;
+      }
+
+      const send = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+      const newline = !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+      if (!send && !newline) {
+        return;
+      }
+
+      event.stopImmediatePropagation();
+      if (newline) {
+        // Discord handles Shift+Enter as a newline. Fall back to the browser's
+        // normal editing action if Discord does not handle the synthetic event.
+        if (!dispatchEnter(editor, event, true)) {
+          event.preventDefault();
+        }
+        return;
+      }
+
+      event.preventDefault();
+      if (!event.repeat) {
+        dispatchEnter(editor, event, false);
+      }
+    },
+    true,
+  );
 })();

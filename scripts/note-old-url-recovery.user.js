@@ -50,7 +50,8 @@
           const match = candidate.pathname.match(ARTICLE_PATH);
           if (
             candidate.origin === 'https://note.com' &&
-            !candidate.username && !candidate.password &&
+            !candidate.username &&
+            !candidate.password &&
             match?.[2] === articleKey &&
             candidate.pathname.replace(/\/$/, '') !== current.pathname.replace(/\/$/, '')
           ) {
@@ -74,7 +75,9 @@
       sessionStorage.setItem(key, String(now));
       return true;
     } catch {
-      console.warn('[note URL Recovery] sessionStorageを利用できないため、自動転送を中止しました。');
+      console.warn(
+        '[note URL Recovery] sessionStorageを利用できないため、自動転送を中止しました。',
+      );
       return false;
     }
   }
@@ -91,13 +94,13 @@
     const match = current.pathname.match(ARTICLE_PATH);
     if (current.origin !== 'https://note.com' || !match) return;
     const is404 = [...document.querySelectorAll('h1')].some(
-      heading => heading.textContent?.trim() === ERROR_HEADING
+      (heading) => heading.textContent?.trim() === ERROR_HEADING,
     );
     if (!is404) return;
 
     const articleKey = match[2];
-    const target = findCurrentUrl(articleKey, current) ||
-      new URL(`/notes/${articleKey}`, current.origin);
+    const target =
+      findCurrentUrl(articleKey, current) || new URL(`/notes/${articleKey}`, current.origin);
     target.search = current.search;
     target.hash = current.hash;
     if (!claimAttempt(articleKey)) return;
@@ -122,7 +125,7 @@
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
-    characterData: true
+    characterData: true,
   });
   // ページのHistory APIを書き換えず、DOM更新を伴わないURL変更も検出する。
   setInterval(() => {

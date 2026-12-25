@@ -1,0 +1,11 @@
+{
+  "name": "appgrove-userscripts",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write \"scripts/**/*.js\"",
+    "format:check": "prettier --check \"scripts/**/*.js\""
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

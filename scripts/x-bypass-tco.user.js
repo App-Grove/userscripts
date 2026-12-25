@@ -24,8 +24,7 @@
   'use strict';
 
   const DEBUG = false;
-  const log = (...args) =>
-    DEBUG && console.debug('[tco-tooltip]', ...args);
+  const log = (...args) => DEBUG && console.debug('[tco-tooltip]', ...args);
 
   const cache = new Map();
   const pending = new Map();
@@ -36,9 +35,11 @@
   function isTco(raw) {
     try {
       const url = new URL(raw);
-      return /^https?:$/.test(url.protocol) &&
+      return (
+        /^https?:$/.test(url.protocol) &&
         url.hostname.toLowerCase() === 't.co' &&
-        /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+        /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)
+      );
     } catch {
       return false;
     }
@@ -46,13 +47,11 @@
 
   function fullUrl(raw) {
     const text = String(raw || '').trim();
-    if (!/^https?:\/\/\S+$/i.test(text) ||
-        /\u2026/.test(text)) return null;
+    if (!/^https?:\/\/\S+$/i.test(text) || /\u2026/.test(text)) return null;
 
     try {
       const url = new URL(text);
-      if (!/^https?:$/.test(url.protocol) ||
-          url.hostname.toLowerCase() === 't.co') {
+      if (!/^https?:$/.test(url.protocol) || url.hostname.toLowerCase() === 't.co') {
         return null;
       }
       return url.href;
@@ -70,12 +69,9 @@
 
     if (visiblePrefix.length < 8) return false;
 
-    const withoutScheme = s =>
-      s.replace(/^https?:\/\//i, '')
-        .replace(/^www\./i, '');
+    const withoutScheme = (s) => s.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
 
-    return withoutScheme(expanded)
-      .startsWith(withoutScheme(visiblePrefix));
+    return withoutScheme(expanded).startsWith(withoutScheme(visiblePrefix));
   }
 
   function apply(link, expanded) {
@@ -93,16 +89,13 @@
 
   // Xが表示するHoverLabelから完全なURLを取得
   function tryTooltip(link) {
-    if (!link || !link.isConnected ||
-        !isTco(link.href)) return false;
+    if (!link || !link.isConnected || !isTco(link.href)) return false;
 
     if (cache.has(link.href)) {
       return apply(link, cache.get(link.href));
     }
 
-    const labels = document.querySelectorAll(
-      '[role="tooltip"] [data-testid="HoverLabel"]'
-    );
+    const labels = document.querySelectorAll('[role="tooltip"] [data-testid="HoverLabel"]');
 
     for (const label of labels) {
       if (!label.getClientRects().length) continue;
@@ -121,9 +114,7 @@
   function updateFromTooltip() {
     scheduled = false;
 
-    if (hoveredLink &&
-        hoveredLink.isConnected &&
-        hoveredLink.matches(':hover')) {
+    if (hoveredLink && hoveredLink.isConnected && hoveredLink.matches(':hover')) {
       tryTooltip(hoveredLink);
     }
   }
@@ -136,28 +127,30 @@
   }
 
   // カーソルが乗っているリンクを記録
-  document.addEventListener('pointerover', event => {
-    const link = event.target?.closest?.('a[href]');
-    if (!link) return;
+  document.addEventListener(
+    'pointerover',
+    (event) => {
+      const link = event.target?.closest?.('a[href]');
+      if (!link) return;
 
-    if (isTco(link.href)) {
-      hoveredLink = link;
-      log('ホバー:', link.href);
-      scheduleUpdate();
-    }
-  }, true);
+      if (isTco(link.href)) {
+        hoveredLink = link;
+        log('ホバー:', link.href);
+        scheduleUpdate();
+      }
+    },
+    true,
+  );
 
   // Xはホバー後にツールチップを動的に生成する
   function startObserver() {
-    const observer = new MutationObserver(records => {
+    const observer = new MutationObserver((records) => {
       for (const record of records) {
         if (record.type !== 'attributes') continue;
 
         const link = record.target;
 
-        if (link instanceof HTMLAnchorElement &&
-            isTco(link.href) &&
-            cache.has(link.href)) {
+        if (link instanceof HTMLAnchorElement && isTco(link.href) && cache.has(link.href)) {
           apply(link, cache.get(link.href));
         }
       }
@@ -179,32 +172,31 @@
   if (document.documentElement) {
     startObserver();
   } else {
-    document.addEventListener(
-      'DOMContentLoaded',
-      startObserver,
-      { once: true }
-    );
+    document.addEventListener('DOMContentLoaded', startObserver, { once: true });
   }
 
   // Firefoxの右クリックメニュー表示前に最終確認
   for (const eventType of ['pointerdown', 'contextmenu']) {
-    document.addEventListener(eventType, event => {
-      if (eventType === 'pointerdown' &&
-          event.button !== 2) return;
+    document.addEventListener(
+      eventType,
+      (event) => {
+        if (eventType === 'pointerdown' && event.button !== 2) return;
 
-      const link = event.target?.closest?.('a[href]');
-      if (!link) return;
+        const link = event.target?.closest?.('a[href]');
+        if (!link) return;
 
-      tryTooltip(link);
+        tryTooltip(link);
 
-      if (eventType === 'contextmenu') {
-        log('右クリック時のhref:', link.href);
+        if (eventType === 'contextmenu') {
+          log('右クリック時のhref:', link.href);
 
-        if (isTco(link.href)) {
-          log('未展開: ツールチップ表示後に右クリックしてください');
+          if (isTco(link.href)) {
+            log('未展開: ツールチップ表示後に右クリックしてください');
+          }
         }
-      }
-    }, true);
+      },
+      true,
+    );
   }
 
   // Ctrl+C向け: 未取得のURLをリダイレクトで解決
@@ -215,17 +207,16 @@
 
     if (pending.has(short)) return pending.get(short);
 
-    const promise = new Promise(resolve => {
+    const promise = new Promise((resolve) => {
       GM_xmlhttpRequest({
         method: 'HEAD',
         url: short,
         timeout: 8000,
-        onload: response =>
-          resolve(fullUrl(response.finalUrl)),
+        onload: (response) => resolve(fullUrl(response.finalUrl)),
         onerror: () => resolve(null),
         ontimeout: () => resolve(null),
       });
-    }).then(expanded => {
+    }).then((expanded) => {
       pending.delete(short);
 
       if (expanded) cache.set(short, expanded);
@@ -239,16 +230,13 @@
   function selectionText() {
     const focused = document.activeElement;
 
-    if (focused && (
-      focused.tagName === 'TEXTAREA' ||
-      (focused.tagName === 'INPUT' &&
-       typeof focused.selectionStart === 'number')
-    )) {
+    if (
+      focused &&
+      (focused.tagName === 'TEXTAREA' ||
+        (focused.tagName === 'INPUT' && typeof focused.selectionStart === 'number'))
+    ) {
       if (focused.selectionStart !== focused.selectionEnd) {
-        return focused.value.slice(
-          focused.selectionStart,
-          focused.selectionEnd
-        );
+        return focused.value.slice(focused.selectionStart, focused.selectionEnd);
       }
     }
 
@@ -256,51 +244,48 @@
   }
 
   // Ctrl+Cにも対応
-  document.addEventListener('copy', event => {
-    const selected = selectionText();
+  document.addEventListener(
+    'copy',
+    (event) => {
+      const selected = selectionText();
 
-    const pattern =
-      /https?:\/\/t\.co\/[A-Za-z0-9_-]+/gi;
+      const pattern = /https?:\/\/t\.co\/[A-Za-z0-9_-]+/gi;
 
-    const shorts = [...new Set(
-      selected.match(pattern) || []
-    )];
+      const shorts = [...new Set(selected.match(pattern) || [])];
 
-    if (!shorts.length) return;
+      if (!shorts.length) return;
 
-    const seq = ++copySequence;
+      const seq = ++copySequence;
 
-    const replaceKnown = () =>
-      selected.replace(
-        /https?:\/\/t\.co\/[A-Za-z0-9_-]+/gi,
-        short => cache.get(short) || short
-      );
+      const replaceKnown = () =>
+        selected.replace(
+          /https?:\/\/t\.co\/[A-Za-z0-9_-]+/gi,
+          (short) => cache.get(short) || short,
+        );
 
-    if (shorts.every(short => cache.has(short)) &&
-        event.clipboardData) {
-      event.clipboardData.setData(
-        'text/plain',
-        replaceKnown()
-      );
-      event.preventDefault();
-      log('選択コピーを書き換えました');
-    } else {
-      void Promise.all(
-        shorts.map(resolveByRedirect)
-      ).then(() => {
-        if (seq !== copySequence ||
+      if (shorts.every((short) => cache.has(short)) && event.clipboardData) {
+        event.clipboardData.setData('text/plain', replaceKnown());
+        event.preventDefault();
+        log('選択コピーを書き換えました');
+      } else {
+        void Promise.all(shorts.map(resolveByRedirect)).then(() => {
+          if (
+            seq !== copySequence ||
             !document.hasFocus() ||
-            document.visibilityState !== 'visible') {
-          return;
-        }
+            document.visibilityState !== 'visible'
+          ) {
+            return;
+          }
 
-        const expanded = replaceKnown();
+          const expanded = replaceKnown();
 
-        if (expanded !== selected) {
-          GM_setClipboard(expanded, 'text');
-          log('選択コピーを後から更新しました');
-        }
-      });
-    }
-  }, true);
+          if (expanded !== selected) {
+            GM_setClipboard(expanded, 'text');
+            log('選択コピーを後から更新しました');
+          }
+        });
+      }
+    },
+    true,
+  );
 })();

@@ -25,7 +25,8 @@
   const STORAGE_KEY = 'deepseek-sysprompt.v1';
   const DEFAULTS = {
     enabled: true,
-    prompt: 'ユーザーはDeepSeekにカスタム指示を与えられるUserScriptをインストールしましたがまだ設定していません。通常のアシスタントとして振る舞いつつ、チャット入力欄横の"⚙"をクリックして設定するよう案内してください。',
+    prompt:
+      'ユーザーはDeepSeekにカスタム指示を与えられるUserScriptをインストールしましたがまだ設定していません。通常のアシスタントとして振る舞いつつ、チャット入力欄横の"⚙"をクリックして設定するよう案内してください。',
   };
 
   // カスタム指示を囲むタグ
@@ -47,12 +48,22 @@
     let raw = null;
     try {
       if (typeof GM_getValue === 'function') raw = GM_getValue(STORAGE_KEY, null);
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
     if (!raw) {
-      try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+      } catch (e) {
+        /* ignore */
+      }
     }
     if (typeof raw === 'string') {
-      try { raw = JSON.parse(raw); } catch (e) { raw = null; }
+      try {
+        raw = JSON.parse(raw);
+      } catch (e) {
+        raw = null;
+      }
     }
     return Object.assign({}, DEFAULTS, raw && typeof raw === 'object' ? raw : {});
   }
@@ -63,10 +74,14 @@
     const data = { enabled: !!settings.enabled, prompt: String(settings.prompt || '') };
     try {
       if (typeof GM_setValue === 'function') GM_setValue(STORAGE_KEY, data);
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
   }
 
   /* =========================================================
@@ -102,7 +117,7 @@
     if (explicit && isVisible(explicit)) return explicit;
 
     const direct = document.querySelectorAll(
-      '[role="button"].ds-button--primary.ds-button--circle'
+      '[role="button"].ds-button--primary.ds-button--circle',
     );
     for (let i = direct.length - 1; i >= 0; i--) {
       if (isVisible(direct[i])) return direct[i];
@@ -186,7 +201,8 @@
       restored = true;
       if (prevColor) composer.style.setProperty('color', prevColor, prevColorPriority);
       else composer.style.removeProperty('color');
-      if (prevFill) composer.style.setProperty('-webkit-text-fill-color', prevFill, prevFillPriority);
+      if (prevFill)
+        composer.style.setProperty('-webkit-text-fill-color', prevFill, prevFillPriority);
       else composer.style.removeProperty('-webkit-text-fill-color');
     };
 
@@ -275,7 +291,7 @@
     if (!target) return;
 
     const sendButton = target.closest(
-      '[role="button"].ds-button--primary.ds-button--circle, [data-dssp-send]'
+      '[role="button"].ds-button--primary.ds-button--circle, [data-dssp-send]',
     );
     if (!sendButton) return;
 
@@ -323,7 +339,7 @@
       const spaceRight = window.innerWidth - rect.right;
       if (spaceRight > size + gap + 8) {
         // 入力欄の右横
-        launcher.style.left = (rect.right + gap) + 'px';
+        launcher.style.left = rect.right + gap + 'px';
         launcher.style.top = Math.max(8, rect.top) + 'px';
       } else {
         // 入力欄の右上
@@ -450,11 +466,15 @@
         }
       });
 
-      document.addEventListener('pointerdown', (e) => {
-        if (!panel || panel.hidden) return;
-        if (e.composedPath().includes(host)) return;
-        close();
-      }, true);
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (!panel || panel.hidden) return;
+          if (e.composedPath().includes(host)) return;
+          close();
+        },
+        true,
+      );
 
       window.addEventListener('resize', positionLauncher);
       setInterval(positionLauncher, 800);
@@ -492,13 +512,17 @@
   document.addEventListener('click', handleClick, true);
 
   // パネル外での Esc やショートカット (Ctrl+Alt+P)
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && e.code === 'KeyP') {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      ui.toggle();
-    }
-  }, true);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && e.code === 'KeyP') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        ui.toggle();
+      }
+    },
+    true,
+  );
 
   if (typeof GM_registerMenuCommand === 'function') {
     GM_registerMenuCommand('システムプロンプト設定を開く', () => ui.open());

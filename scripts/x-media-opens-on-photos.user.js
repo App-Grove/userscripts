@@ -16,7 +16,7 @@
 // ==/UserScript==
 
 (function () {
-  "use strict";
+  'use strict';
 
   /* ------------------------------------------------------------------ *
    * 定数
@@ -27,8 +27,8 @@
   // メニューの「動画」クリック直後は、その遷移をユーザー操作として尊重する猶予
   const VIDEO_MENU_GRACE_MS = 1500;
   // ループ防止用の記録キー
-  const REPLACE_LOG_KEY = "xmdf:replace-log";
-  const RELOAD_LOG_KEY = "xmdf:reload-log";
+  const REPLACE_LOG_KEY = 'xmdf:replace-log';
+  const RELOAD_LOG_KEY = 'xmdf:reload-log';
 
   /* ------------------------------------------------------------------ *
    * ユーティリティ
@@ -46,7 +46,7 @@
     }
     const m = u.pathname.match(MEDIA_PATH_RE);
     if (!m) return null;
-    return { user: m[1].toLowerCase(), filter: u.searchParams.get("filter") || null };
+    return { user: m[1].toLowerCase(), filter: u.searchParams.get('filter') || null };
   }
 
   /** photo 以外のフィルターが指定されたメディアURLを photo に変換する(対象外なら null) */
@@ -60,8 +60,8 @@
     if (!MEDIA_PATH_RE.test(u.pathname)) return null;
     // X は動画をデフォルトとして URL に明示することがあるため、
     // photo 以外のフィルターは（ユーザーが動画を選んだ場合を除き）photo に寄せる。
-    if (u.searchParams.get("filter") === "photo") return null;
-    u.searchParams.set("filter", "photo");
+    if (u.searchParams.get('filter') === 'photo') return null;
+    u.searchParams.set('filter', 'photo');
     return u.href;
   }
 
@@ -69,8 +69,8 @@
   function guardLimit(key, path, limit, windowMs) {
     try {
       const now = Date.now();
-      const log = (JSON.parse(sessionStorage.getItem(key) || "[]") || []).filter(
-        (e) => e && e.p === path && now - e.t < windowMs
+      const log = (JSON.parse(sessionStorage.getItem(key) || '[]') || []).filter(
+        (e) => e && e.p === path && now - e.t < windowMs,
       );
       if (log.length >= limit) return true;
       log.push({ p: path, t: now });
@@ -90,25 +90,25 @@
   let videoChosenAt = 0;
 
   document.addEventListener(
-    "click",
+    'click',
     (e) => {
       const t = e.target;
       const item = t && t.closest ? t.closest('[role="menuitem"]') : null;
       if (!item) return;
-      const label = (item.textContent || "").trim();
+      const label = (item.textContent || '').trim();
       if (!label || PHOTO_LABEL_RE.test(label)) return;
 
       // メディア欄のドロップダウンは「動画/画像」の2項目。それ以外のメニューは無視する
       const menu = item.closest('[role="menu"]');
       const items = menu ? Array.from(menu.querySelectorAll('[role="menuitem"]')) : [];
       if (items.length < 2 || items.length > 3) return;
-      if (!items.some((i) => PHOTO_LABEL_RE.test((i.textContent || "").trim()))) return;
+      if (!items.some((i) => PHOTO_LABEL_RE.test((i.textContent || '').trim()))) return;
 
       const cur = parseMedia(location.href);
       if (cur && cur.user) explicitVideo.add(cur.user);
       videoChosenAt = Date.now();
     },
-    true
+    true,
   );
 
   /* ------------------------------------------------------------------ *
@@ -118,7 +118,7 @@
   function mediaTabEl(user) {
     const tabs = document.querySelectorAll('[role="tablist"] a[role="tab"]');
     for (const a of tabs) {
-      const href = a.getAttribute("href");
+      const href = a.getAttribute('href');
       if (!href) continue;
       let u;
       try {
@@ -137,14 +137,16 @@
   /** 'photo' | 'video' | 'unknown' */
   function photoModeState() {
     const cur = parseMedia(location.href);
-    if (!cur) return "photo"; // メディアページ以外は判定対象外
+    if (!cur) return 'photo'; // メディアページ以外は判定対象外
     const tab = mediaTabEl(cur.user);
-    if (!tab) return "unknown";
-    const href = tab.getAttribute("href") || "";
+    if (!tab) return 'unknown';
+    const href = tab.getAttribute('href') || '';
     try {
-      return new URL(href, location.origin).searchParams.get("filter") === "photo" ? "photo" : "video";
+      return new URL(href, location.origin).searchParams.get('filter') === 'photo'
+        ? 'photo'
+        : 'video';
     } catch {
-      return "unknown";
+      return 'unknown';
     }
   }
 
@@ -154,7 +156,7 @@
   /** 対象URLなら { user } を返す(対象外・ユーザーが動画を選択済みなら null) */
   function shouldEnforceUrl(href) {
     const media = parseMedia(href);
-    if (!media || media.filter === "photo") return null;
+    if (!media || media.filter === 'photo') return null;
     if (explicitVideo.has(media.user)) return null;
     if (Date.now() - videoChosenAt < VIDEO_MENU_GRACE_MS) return null;
     return media;
@@ -165,7 +167,7 @@
       const r = menu.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       for (const item of menu.querySelectorAll('[role="menuitem"]')) {
-        if (PHOTO_LABEL_RE.test((item.textContent || "").trim())) return item;
+        if (PHOTO_LABEL_RE.test((item.textContent || '').trim())) return item;
       }
     }
     return null;
@@ -179,7 +181,7 @@
     try {
       for (let attempt = 0; attempt < 6; attempt++) {
         const tab = mediaTabEl(user);
-        if (!tab || tab.getAttribute("aria-selected") !== "true") {
+        if (!tab || tab.getAttribute('aria-selected') !== 'true') {
           await sleep(250);
           continue;
         }
@@ -219,7 +221,7 @@
       if (token !== verifyToken) return;
       const cur = parseMedia(location.href);
       if (!cur) return; // メディアページから離れた
-      if (cur.filter && cur.filter !== "photo") return; // 明示的な別フィルタは尊重
+      if (cur.filter && cur.filter !== 'photo') return; // 明示的な別フィルタは尊重
       if (explicitVideo.has(cur.user)) return; // ユーザーの意思を尊重
       if (Date.now() - videoChosenAt < VIDEO_MENU_GRACE_MS) {
         verifyTimer = setTimeout(tick, 700);
@@ -227,10 +229,10 @@
       }
 
       const st = photoModeState();
-      if (st === "photo") return; // 成功
+      if (st === 'photo') return; // 成功
 
       step++;
-      if (st === "video") {
+      if (st === 'video') {
         // URL(またはXの内部state)が動画のまま → X自身のメニュー操作で画像へ
         if (menuTries < 2) {
           menuTries++;
@@ -269,10 +271,10 @@
     if (target && target !== location.href) {
       try {
         // アドレスバーだけ先に直し、popstate でXにURLを読み直させる(速い経路)
-        history.replaceState(history.state, "", target);
+        history.replaceState(history.state, '', target);
         // Xの pushState 処理が終わってから発火させる(同期発火だとXに上書きされる)
         setTimeout(() => {
-          window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+          window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
         }, 0);
       } catch {
         /* noop */
@@ -286,7 +288,7 @@
    * ------------------------------------------------------------------ */
   function wrapHistoryFn(name) {
     const orig = history[name];
-    if (typeof orig !== "function") return;
+    if (typeof orig !== 'function') return;
     history[name] = function (state, title, url) {
       try {
         if (url && shouldEnforceUrl(String(url))) {
@@ -295,7 +297,7 @@
             const ret = orig.call(this, state, title, rewritten);
             // Xの遷移処理が完了してから発火させる(同期発火だとXに上書きされる)
             setTimeout(() => {
-              window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+              window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
             }, 0);
             scheduleVerify();
             return ret;
@@ -307,16 +309,16 @@
       return orig.call(this, state, title, url);
     };
   }
-  wrapHistoryFn("pushState");
-  wrapHistoryFn("replaceState");
+  wrapHistoryFn('pushState');
+  wrapHistoryFn('replaceState');
 
   // 戻る/進む
-  window.addEventListener("popstate", () => {
+  window.addEventListener('popstate', () => {
     enforcePhotoMode();
   });
 
   // bfcache から復帰したとき
-  window.addEventListener("pageshow", (e) => {
+  window.addEventListener('pageshow', (e) => {
     if (e.persisted) fixup();
   });
 
@@ -328,7 +330,7 @@
   // filter=video がURLに明示される場合も、メニューでの明示選択でなければ対象。
   (function normalizeOnLoad() {
     const cur = parseMedia(location.href);
-    if (!cur || cur.filter === "photo") return;
+    if (!cur || cur.filter === 'photo') return;
     const target = withPhotoFilter(location.href);
     if (!target) return;
     if (guardLimit(REPLACE_LOG_KEY, location.pathname, 3, 10000)) return;
@@ -350,15 +352,15 @@
       videoChosenAt = 0;
       return;
     }
-    if (cur.filter !== "photo") {
+    if (cur.filter !== 'photo') {
       enforcePhotoMode();
     } else {
       // URL が photo でも、X の内部状態が動画のままのケースを検出する。
       scheduleVerify();
     }
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", fixup, { once: true });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fixup, { once: true });
   } else {
     fixup();
   }

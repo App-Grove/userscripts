@@ -18,7 +18,7 @@
 // ==/UserScript==
 
 (function () {
-  "use strict";
+  'use strict';
 
   /* ------------------------------------------------------------------ *
    * 設定
@@ -34,7 +34,7 @@
   // ラベルが未翻訳・未知の言語でも共有ボタンだと判定するための保険。
   const SHARE_ICON_PATH_RE = /^M12 2\.59l5\.7 5\.7-1\.41 1\.42L13 6\.41V16h-2V6\.41/;
 
-  const TOAST_ID = "x-share-copy-toast";
+  const TOAST_ID = 'x-share-copy-toast';
   const TOAST_VISIBLE_MS = 1800;
 
   let toastEl = null;
@@ -63,14 +63,14 @@
   function getTweetUrl(article) {
     // ヘッダーの日時リンクが最も確実。引用ポスト内の日時より前に
     // 外側のポストの日時が来るため、最初の time を持つリンクを使う。
-    const timeLink = article.querySelector('a[href*="/status/"] time')?.closest("a");
-    const timeUrl = canonicalStatusUrl(timeLink?.getAttribute("href"));
+    const timeLink = article.querySelector('a[href*="/status/"] time')?.closest('a');
+    const timeUrl = canonicalStatusUrl(timeLink?.getAttribute('href'));
     if (timeUrl) return timeUrl;
 
     // 日時リンクが見つからない場合のフォールバック。
     // アナリティクス等の派生 URL でも、正規化すれば同じポスト URL になる。
     for (const anchor of article.querySelectorAll('a[href*="/status/"]')) {
-      const url = canonicalStatusUrl(anchor.getAttribute("href"));
+      const url = canonicalStatusUrl(anchor.getAttribute('href'));
       if (url) return url;
     }
 
@@ -80,17 +80,17 @@
 
   /** クリック対象が「ポストの共有ボタン」なら、そのボタンを返す */
   function findShareButton(target) {
-    if (!target || typeof target.closest !== "function") return null;
+    if (!target || typeof target.closest !== 'function') return null;
 
     // aria-haspopup の有無に依存せず、まずボタン自体を特定する。
     const button = target.closest('button, [role="button"]');
     if (!button || !button.closest(TWEET_SELECTOR)) return null;
 
-    const label = (button.getAttribute("aria-label") || "").trim();
+    const label = (button.getAttribute('aria-label') || '').trim();
     if (SHARE_LABEL_RE.test(label)) return button;
 
     // ラベルが未知の言語でも、共有アイコンなら対象にする。
-    const iconPath = button.querySelector("svg path")?.getAttribute("d") || "";
+    const iconPath = button.querySelector('svg path')?.getAttribute('d') || '';
     if (SHARE_ICON_PATH_RE.test(iconPath)) return button;
 
     return null;
@@ -99,8 +99,8 @@
   /** クリップボードへコピーする。GM_setClipboard を優先し、失敗時は標準APIへ。 */
   async function copyText(text) {
     try {
-      if (typeof GM_setClipboard === "function") {
-        GM_setClipboard(text, "text");
+      if (typeof GM_setClipboard === 'function') {
+        GM_setClipboard(text, 'text');
         return true;
       }
     } catch {
@@ -118,16 +118,15 @@
 
     let textarea = null;
     try {
-      textarea = document.createElement("textarea");
+      textarea = document.createElement('textarea');
       textarea.value = text;
-      textarea.setAttribute("readonly", "");
-      textarea.style.cssText =
-        "position:fixed;top:0;left:-9999px;opacity:0;pointer-events:none;";
+      textarea.setAttribute('readonly', '');
+      textarea.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;pointer-events:none;';
       (document.body || document.documentElement).appendChild(textarea);
       textarea.focus();
       textarea.select();
       textarea.setSelectionRange(0, textarea.value.length);
-      return document.execCommand("copy");
+      return document.execCommand('copy');
     } catch {
       return false;
     } finally {
@@ -141,29 +140,29 @@
 
     toastEl = document.getElementById(TOAST_ID);
     if (!toastEl) {
-      toastEl = document.createElement("div");
+      toastEl = document.createElement('div');
       toastEl.id = TOAST_ID;
-      toastEl.setAttribute("role", "status");
-      toastEl.setAttribute("aria-live", "polite");
+      toastEl.setAttribute('role', 'status');
+      toastEl.setAttribute('aria-live', 'polite');
       toastEl.style.cssText = [
-        "position: fixed",
-        "left: 50%",
-        "bottom: 32px",
-        "transform: translate(-50%, 12px)",
-        "z-index: 2147483647",
-        "margin: 0",
-        "padding: 10px 16px",
-        "border-radius: 9999px",
-        "background: rgba(15, 20, 25, 0.94)",
-        "color: #fff",
+        'position: fixed',
+        'left: 50%',
+        'bottom: 32px',
+        'transform: translate(-50%, 12px)',
+        'z-index: 2147483647',
+        'margin: 0',
+        'padding: 10px 16px',
+        'border-radius: 9999px',
+        'background: rgba(15, 20, 25, 0.94)',
+        'color: #fff',
         'font: 600 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif',
-        "letter-spacing: 0.01em",
-        "box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28)",
-        "opacity: 0",
-        "pointer-events: none",
-        "transition: opacity 0.18s ease, transform 0.18s ease",
-        "white-space: nowrap",
-      ].join(";");
+        'letter-spacing: 0.01em',
+        'box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28)',
+        'opacity: 0',
+        'pointer-events: none',
+        'transition: opacity 0.18s ease, transform 0.18s ease',
+        'white-space: nowrap',
+      ].join(';');
       (document.body || document.documentElement).appendChild(toastEl);
     }
     return toastEl;
@@ -172,21 +171,19 @@
   function showToast(message, isError = false) {
     const el = ensureToast();
     el.textContent = message;
-    el.style.background = isError
-      ? "rgba(244, 33, 46, 0.96)"
-      : "rgba(15, 20, 25, 0.94)";
+    el.style.background = isError ? 'rgba(244, 33, 46, 0.96)' : 'rgba(15, 20, 25, 0.94)';
 
     // 連続クリック時もフェードインし直す
-    el.style.opacity = "0";
-    el.style.transform = "translate(-50%, 12px)";
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%, 12px)';
     void el.offsetWidth;
-    el.style.opacity = "1";
-    el.style.transform = "translate(-50%, 0)";
+    el.style.opacity = '1';
+    el.style.transform = 'translate(-50%, 0)';
 
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
-      el.style.opacity = "0";
-      el.style.transform = "translate(-50%, 12px)";
+      el.style.opacity = '0';
+      el.style.transform = 'translate(-50%, 12px)';
     }, TOAST_VISIBLE_MS);
   }
 
@@ -210,18 +207,18 @@
 
     const url = getTweetUrl(article);
     if (!url) {
-      showToast("ポストのURLを取得できませんでした", true);
+      showToast('ポストのURLを取得できませんでした', true);
       return;
     }
 
     const copied = await copyText(url);
     if (copied) {
-      showToast("ポストのURLをコピーしました");
+      showToast('ポストのURLをコピーしました');
     } else {
-      showToast("コピーできませんでした", true);
+      showToast('コピーできませんでした', true);
     }
   }
 
   // document-start から登録し、SPA で後から描画されるポストにも対応する。
-  window.addEventListener("click", handleClick, true);
+  window.addEventListener('click', handleClick, true);
 })();

@@ -10,11 +10,11 @@
 // ==/UserScript==
 
 (function () {
-'use strict';
+  'use strict';
 
-const STYLE_ID = 'tg-discord-v2-style';
+  const STYLE_ID = 'tg-discord-v2-style';
 
-const CSS = `
+  const CSS = `
 /* ========================================================================
     1. Discord Design Tokens (Light / Dark) & Telegram Web A Overrides
     ======================================================================== */
@@ -664,106 +664,112 @@ body#root,
 }
 `;
 
-function injectStyles() {
-if (document.getElementById(STYLE_ID)) return;
-if (typeof GM_addStyle === 'function') {
-    GM_addStyle(CSS);
-} else {
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = CSS;
-    document.head.appendChild(style);
-}
-}
-
-function getSelfIdentity() {
-const item = document.querySelector('.account-menu-item');
-const name = item?.querySelector('.title')?.textContent?.trim() || 'You';
-const img = item?.querySelector('img.avatar-media')?.getAttribute('src') || null;
-return { name, img };
-}
-
-function getPeerIdentity() {
-const header = document.querySelector('.MiddleHeader .ChatInfo');
-const name = header?.querySelector('.fullName')?.textContent?.trim() || 'User';
-const img = header?.querySelector('img.avatar-media')?.getAttribute('src') || null;
-return { name, img };
-}
-
-function decorateMessages() {
-const selfInfo = getSelfIdentity();
-const peerInfo = getPeerIdentity();
-
-const firstMessages = document.querySelectorAll('.Message.first-in-group');
-firstMessages.forEach((msg) => {
-    if (msg.dataset.dcDecorated === '1') return;
-
-    const isOwn = msg.classList.contains('own');
-    const nativeTitle = msg.querySelector('.message-title-name, .message-title')?.textContent?.trim();
-    const nativeAvatarImg = msg.querySelector(':scope > .Avatar img.avatar-media')?.getAttribute('src');
-
-    const authorName = isOwn ? selfInfo.name : (nativeTitle || peerInfo.name);
-    const avatarSrc = isOwn ? selfInfo.img : (nativeAvatarImg || peerInfo.img);
-    const timeText = msg.querySelector('.MessageMeta .message-time')?.textContent?.trim() || '';
-
-    // 1. Inject 40px circular avatar
-    const avatarEl = document.createElement('div');
-    avatarEl.className = 'dc-msg-avatar';
-    if (avatarSrc) {
-    const img = document.createElement('img');
-    img.src = avatarSrc;
-    img.alt = authorName;
-    avatarEl.appendChild(img);
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    if (typeof GM_addStyle === 'function') {
+      GM_addStyle(CSS);
     } else {
-    avatarEl.textContent = (authorName.charAt(0) || '?').toUpperCase();
-    if (!isOwn) avatarEl.style.backgroundColor = 'var(--dc-avatar-fallback-bg)';
+      const style = document.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = CSS;
+      document.head.appendChild(style);
     }
-    msg.prepend(avatarEl);
+  }
 
-    // 2. Inject inline "Author  Time" header above message text
-    const contentInner = msg.querySelector('.message-content .content-inner') || msg.querySelector('.message-content');
-    if (contentInner) {
-    const headerEl = document.createElement('div');
-    headerEl.className = 'dc-msg-header';
+  function getSelfIdentity() {
+    const item = document.querySelector('.account-menu-item');
+    const name = item?.querySelector('.title')?.textContent?.trim() || 'You';
+    const img = item?.querySelector('img.avatar-media')?.getAttribute('src') || null;
+    return { name, img };
+  }
 
-    const authorSpan = document.createElement('span');
-    authorSpan.className = 'dc-msg-author';
-    authorSpan.textContent = authorName;
+  function getPeerIdentity() {
+    const header = document.querySelector('.MiddleHeader .ChatInfo');
+    const name = header?.querySelector('.fullName')?.textContent?.trim() || 'User';
+    const img = header?.querySelector('img.avatar-media')?.getAttribute('src') || null;
+    return { name, img };
+  }
 
-    const timeSpan = document.createElement('span');
-    timeSpan.className = 'dc-msg-time';
-    timeSpan.textContent = timeText;
+  function decorateMessages() {
+    const selfInfo = getSelfIdentity();
+    const peerInfo = getPeerIdentity();
 
-    headerEl.appendChild(authorSpan);
-    if (timeText) headerEl.appendChild(timeSpan);
-    contentInner.prepend(headerEl);
-    }
+    const firstMessages = document.querySelectorAll('.Message.first-in-group');
+    firstMessages.forEach((msg) => {
+      if (msg.dataset.dcDecorated === '1') return;
 
-    msg.dataset.dcDecorated = '1';
-});
-}
+      const isOwn = msg.classList.contains('own');
+      const nativeTitle = msg
+        .querySelector('.message-title-name, .message-title')
+        ?.textContent?.trim();
+      const nativeAvatarImg = msg
+        .querySelector(':scope > .Avatar img.avatar-media')
+        ?.getAttribute('src');
 
-let scheduled = false;
-function scheduleDecorate() {
-if (scheduled) return;
-scheduled = true;
-requestAnimationFrame(() => {
-    scheduled = false;
+      const authorName = isOwn ? selfInfo.name : nativeTitle || peerInfo.name;
+      const avatarSrc = isOwn ? selfInfo.img : nativeAvatarImg || peerInfo.img;
+      const timeText = msg.querySelector('.MessageMeta .message-time')?.textContent?.trim() || '';
+
+      // 1. Inject 40px circular avatar
+      const avatarEl = document.createElement('div');
+      avatarEl.className = 'dc-msg-avatar';
+      if (avatarSrc) {
+        const img = document.createElement('img');
+        img.src = avatarSrc;
+        img.alt = authorName;
+        avatarEl.appendChild(img);
+      } else {
+        avatarEl.textContent = (authorName.charAt(0) || '?').toUpperCase();
+        if (!isOwn) avatarEl.style.backgroundColor = 'var(--dc-avatar-fallback-bg)';
+      }
+      msg.prepend(avatarEl);
+
+      // 2. Inject inline "Author  Time" header above message text
+      const contentInner =
+        msg.querySelector('.message-content .content-inner') ||
+        msg.querySelector('.message-content');
+      if (contentInner) {
+        const headerEl = document.createElement('div');
+        headerEl.className = 'dc-msg-header';
+
+        const authorSpan = document.createElement('span');
+        authorSpan.className = 'dc-msg-author';
+        authorSpan.textContent = authorName;
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'dc-msg-time';
+        timeSpan.textContent = timeText;
+
+        headerEl.appendChild(authorSpan);
+        if (timeText) headerEl.appendChild(timeSpan);
+        contentInner.prepend(headerEl);
+      }
+
+      msg.dataset.dcDecorated = '1';
+    });
+  }
+
+  let scheduled = false;
+  function scheduleDecorate() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      decorateMessages();
+    });
+  }
+
+  function init() {
+    injectStyles();
     decorateMessages();
-});
-}
 
-function init() {
-injectStyles();
-decorateMessages();
+    const observer = new MutationObserver(scheduleDecorate);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
 
-const observer = new MutationObserver(scheduleDecorate);
-observer.observe(document.body, { childList: true, subtree: true });
-}
-
-if (document.readyState === 'loading') {
-document.addEventListener('DOMContentLoaded', init);
-} else {
-init();
-}
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

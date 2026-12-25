@@ -15,9 +15,9 @@
 // ==/UserScript==
 
 (function () {
-  "use strict";
+  'use strict';
   // CSS
-  const style = document.createElement("style");
+  const style = document.createElement('style');
   style.textContent = `
       dialog {
           padding: 24px;
@@ -60,10 +60,10 @@
   (document.head || document.documentElement).appendChild(style);
 
   function showDialog() {
-      // ダイアログを作成
-      const dialog = document.createElement("dialog");
+    // ダイアログを作成
+    const dialog = document.createElement('dialog');
 
-      dialog.innerHTML = `
+    dialog.innerHTML = `
           <form method="dialog">
               <h2>⚠️ 警告</h2>
               <p>
@@ -78,19 +78,19 @@
               </div>
           </form>
       `;
-      document.body.appendChild(dialog);
+    document.body.appendChild(dialog);
 
-      dialog.querySelector('[value="back"]').addEventListener("click", () => {
-          dialog.close();
-          history.back();
-      });
+    dialog.querySelector('[value="back"]').addEventListener('click', () => {
+      dialog.close();
+      history.back();
+    });
 
-      dialog.showModal();
+    dialog.showModal();
   }
 
   if (document.body) {
-      showDialog();
+    showDialog();
   } else {
-      document.addEventListener("DOMContentLoaded", showDialog, { once: true });
+    document.addEventListener('DOMContentLoaded', showDialog, { once: true });
   }
 })();

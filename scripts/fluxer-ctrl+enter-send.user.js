@@ -38,7 +38,8 @@
 
     // The app changes routes without reloading. Check the current route
     // on each keypress instead of limiting the userscript to /app.
-    const inChat = /(?:^|\/)channels(?:\/|$)/.test(location.pathname) ||
+    const inChat =
+      /(?:^|\/)channels(?:\/|$)/.test(location.pathname) ||
       /(?:^|\/)channels(?:\/|$)/.test(location.hash.slice(1));
     const editor = target.closest(editorSelector);
     if (!editor || editor.closest(excludedSelector) || editor.matches('[readonly], [disabled]')) {
@@ -48,7 +49,8 @@
     const composer = editor.closest(
       '[class*="ChannelTextarea" i], [class*="MessageComposer" i], [class*="ComposerEditor" i]',
     );
-    return composer || inChat && editor.matches('textarea, [data-lexical-editor="true"], [aria-multiline="true"]')
+    return composer ||
+      (inChat && editor.matches('textarea, [data-lexical-editor="true"], [aria-multiline="true"]'))
       ? editor
       : null;
   }
@@ -92,57 +94,68 @@
   const isMac = /Mac/i.test(navigator.platform);
 
   function dispatchEnter(editor, original, modifiers) {
-    return editor.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'Enter',
-      code: original.code,
-      location: original.location,
-      repeat: original.repeat,
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-      ...modifiers,
-    }));
+    return editor.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: original.code,
+        location: original.location,
+        repeat: original.repeat,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        ...modifiers,
+      }),
+    );
   }
 
-  window.addEventListener('keydown', (event) => {
-    if (!event.isTrusted || event.defaultPrevented || event.key !== 'Enter' ||
-        event.isComposing || event.keyCode === 229) {
-      return;
-    }
-
-    const editor = findComposer(event.target);
-    if (!editor) {
-      return;
-    }
-
-    const send = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
-    const newline = !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
-    if (!send && !newline) {
-      return;
-    }
-
-    event.stopImmediatePropagation();
-    if (newline) {
-      // Lexical handles Shift+Enter. If it leaves the event unhandled,
-      // let the original key perform the browser's normal editing action.
-      if (!dispatchEnter(editor, event, {shiftKey: true})) {
-        event.preventDefault();
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        !event.isTrusted ||
+        event.defaultPrevented ||
+        event.key !== 'Enter' ||
+        event.isComposing ||
+        event.keyCode === 229
+      ) {
+        return;
       }
-      return;
-    }
 
-    event.preventDefault();
-    if (!event.repeat) {
-      const anchor = window.getSelection()?.anchorNode;
-      const caret = anchor instanceof Element ? anchor : anchor?.parentElement;
-      const codeBlock = caret?.closest('pre, [data-language], [data-highlight-language]');
-      if (codeBlock && editor.contains(codeBlock)) {
-        // Keep the code-block shortcut in the editor. Fluxer also uses
-        // this combination as a global shortcut for answering calls.
-        dispatchEnter(editor, event, {ctrlKey: !isMac, metaKey: isMac, bubbles: false});
-      } else {
-        dispatchEnter(editor, event, {});
+      const editor = findComposer(event.target);
+      if (!editor) {
+        return;
       }
-    }
-  }, true);
+
+      const send = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+      const newline = !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+      if (!send && !newline) {
+        return;
+      }
+
+      event.stopImmediatePropagation();
+      if (newline) {
+        // Lexical handles Shift+Enter. If it leaves the event unhandled,
+        // let the original key perform the browser's normal editing action.
+        if (!dispatchEnter(editor, event, { shiftKey: true })) {
+          event.preventDefault();
+        }
+        return;
+      }
+
+      event.preventDefault();
+      if (!event.repeat) {
+        const anchor = window.getSelection()?.anchorNode;
+        const caret = anchor instanceof Element ? anchor : anchor?.parentElement;
+        const codeBlock = caret?.closest('pre, [data-language], [data-highlight-language]');
+        if (codeBlock && editor.contains(codeBlock)) {
+          // Keep the code-block shortcut in the editor. Fluxer also uses
+          // this combination as a global shortcut for answering calls.
+          dispatchEnter(editor, event, { ctrlKey: !isMac, metaKey: isMac, bubbles: false });
+        } else {
+          dispatchEnter(editor, event, {});
+        }
+      }
+    },
+    true,
+  );
 })();
