@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Google Sites Alert
 // @namespace    net.appgrove.userscripts
-// @version      1.0.1
+// @version      1.0.2
 // @description  Google Sitesを開いた時に、Google公式でないことを警告する
 // @author       appgrove
 // @license      Apache-2.0
+// @icon         https://assets.appgrove.net/userscripts/google-sites-alert/icon.png
 // @homepageURL  https://github.com/App-Grove/AppGrove-s-UserScripts
 // @supportURL   https://github.com/App-Grove/AppGrove-s-UserScripts/issues
 // @match        https://sites.google.com/view/*
