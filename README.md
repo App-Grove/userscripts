@@ -39,6 +39,15 @@ Fluxerのチャットで、Enterで改行、Ctrl+Enterで送信できるよう�
 https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/fluxer-ctrl+enter-send.user.js
 ```
 
+### Gemini Notebook
+#### Gemini Notebook Code Block Copy Button
+Gemini Notebookのコードブロックにコピーボタンを追加します。
+
+[インストール](https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/gemini-notebook-code-copy.user.js)
+```
+https://github.com/App-Grove/AppGrove-s-UserScripts/raw/refs/heads/main/scripts/gemini-notebook-code-copy.user.js
+```
+
 ### Google Sites
 #### Google Sites Alert
 Google Sitesを開いた際、Google公式でないことを警告するアラートを表示します。  
